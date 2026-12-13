@@ -6,8 +6,6 @@
 
 #include "HallowsEndStrategy.h"
 
-#include <algorithm>
-
 #include "AiObjectContext.h"
 #include "AreaDefines.h"
 #include "CheckMountStateAction.h"
@@ -26,10 +24,13 @@
 #include "Random.h"
 #include "RpgAction.h"
 #include "Spell.h"
+#include "SpellHistory.h"
 #include "SpellMgr.h"
 #include "Timer.h"
 #include "TravelAction.h"
 #include "WorldSession.h"
+
+#include <algorithm>
 
 namespace
 {
@@ -276,8 +277,8 @@ bool HallowsEndWaterAction::Execute(Event /*event*/)
 
 bool HallowsEndExtinguishAction::isUseful()
 {
-    return CanFightFires(botAI) && !bot->IsNonMeleeSpellCast(false) && !bot->HasSpellCooldown(SPELL_THROW_BUCKET) &&
-           bot->HasItemCount(ITEM_WATER_BUCKET, 1);
+    return CanFightFires(botAI) && !bot->IsNonMeleeSpellCast(false) &&
+           !bot->GetSpellHistory()->HasCooldown(SPELL_THROW_BUCKET) && bot->HasItemCount(ITEM_WATER_BUCKET, 1);
 }
 
 void HallowsEndExtinguishAction::ResetFireSelection()
