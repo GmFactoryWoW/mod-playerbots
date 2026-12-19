@@ -22,6 +22,7 @@
 #include "GuildTaskMgr.h"
 #include "LFG.h"
 #include "LFGMgr.h"
+#include "LootAction.h"
 #include "PlayerScript.h"
 #include "PlayerbotAIConfig.h"
 #include "PlayerbotCommandScript.h"
@@ -145,7 +146,8 @@ public:
         PLAYERHOOK_CAN_PLAYER_USE_CHANNEL_CHAT,
         PLAYERHOOK_ON_GIVE_EXP,
         PLAYERHOOK_ON_BEFORE_TELEPORT,
-        PLAYERHOOK_NOT_AVOID_SATISFY
+        PLAYERHOOK_ON_MAP_CHANGED
+        ,PLAYERHOOK_NOT_AVOID_SATISFY
     }) {}
 
     bool OnPlayerNotAvoidSatisfy(Player* player, DungeonProgressionRequirements const* requirements,
@@ -237,6 +239,7 @@ public:
     void OnPlayerCreatureKillCredit(Player* player, Creature* killed) override
     {
         GuildTaskMgr::instance().CheckKillTask(player, killed);
+        StoreLootAction::HandOffKeyClaim(killed);
     }
 
     void OnPlayerBeforePetitionSign(Player* player, ObjectGuid /*petitionGuid*/, bool& alreadySignedByAccount) override
@@ -293,6 +296,21 @@ public:
         */
 
         return true;
+    }
+
+    // Bots update map strategies in HandleTeleportAck, which selfbots never reach.
+    void OnPlayerMapChanged(Player* player) override
+    {
+        if (!IsSelfBot(player))
+            return;
+
+        PlayerbotAI* botAI = GET_PLAYERBOT_AI(player);
+
+        if (sPlayerbotAIConfig.ApplyInstanceStrategies)
+            botAI->ApplyInstanceStrategies(player->GetMapId(), true);
+
+        if (sPlayerbotAIConfig.RestrictHealerDPS)
+            botAI->EvaluateHealerDpsStrategy();
     }
 
     void OnPlayerAfterUpdate(Player* player, uint32 diff) override
@@ -685,6 +703,7 @@ void AddSC_MagtheridonBotScripts();
 void AddSC_RubySanctumBotScripts();
 void AddSC_SerpentshrineCavernBotScripts();
 void AddSC_TempestKeepBotScripts();
+void AddSC_SunwellBotScripts();
 void AddSC_randombot_level_mgr();
 
 void AddPlayerbotsScripts()
@@ -711,5 +730,6 @@ void AddPlayerbotsScripts()
     AddSC_RubySanctumBotScripts();
     AddSC_SerpentshrineCavernBotScripts();
     AddSC_TempestKeepBotScripts();
+    AddSC_SunwellBotScripts();
     AddSC_randombot_level_mgr();
 }
