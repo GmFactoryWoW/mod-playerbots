@@ -324,14 +324,14 @@ bool BGJoinAction::shouldJoinBg(BattlegroundQueueTypeId queueTypeId, Battlegroun
 
 bool BGJoinAction::isUseful()
 {
-    bool const burstBot =
-        sRandomPlayerbotMgr.IsQueueBurstBot(bot, false, true);
+    bool const burstBot = sPlayerbotAIConfig.queueAutoScale && sPlayerbotAIConfig.queueAutoScaleBg &&
+                          sRandomPlayerbotMgr.IsQueueBurstBot(bot, false, true);
 
     if (sPlayerbotAIConfig.queueAutoScale && sPlayerbotAIConfig.queueAutoScaleBurstOnly && !burstBot)
         return false;
 
     // do not try if BG bots disabled
-    if (!sPlayerbotAIConfig.RandomBotJoinBG && !(sPlayerbotAIConfig.queueAutoScale && burstBot))
+    if (!sPlayerbotAIConfig.RandomBotJoinBG && !burstBot)
         return false;
 
     // can't queue while in BG/Arena
@@ -342,12 +342,8 @@ bool BGJoinAction::isUseful()
     if (bot->InBattlegroundQueue())
         return false;
 
-    // Burst bots exist specifically to fill this queue: do not make them wait 120 s.
-    if ((time(nullptr) - bot->GetInGameTime()) < 120 && !(sPlayerbotAIConfig.queueAutoScale && burstBot))
-        return false;
-
-    // do not try right after login
-    if (getMSTimeDiff(bot->GetInGameTime(), GameTime::GetGameTimeMS().count()) < BG_JOIN_LOGIN_DELAY_MS)
+    // The burst reservation can expire before the normal login delay ends.
+    if (!burstBot && getMSTimeDiff(bot->GetInGameTime(), GameTime::GetGameTimeMS().count()) < BG_JOIN_LOGIN_DELAY_MS)
         return false;
 
     // check level
